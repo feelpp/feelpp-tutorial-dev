@@ -15,24 +15,29 @@ jobs:
     runs-on: ubuntu-22.04
     name: Build, Install, Package documentation
     if: "!contains(github.event.head_commit.message, 'docs skip')"
+    permissions:
+      contents: write
     steps:
-    - uses: actions/checkout@v3
-    - name: Install credentials
-      run: echo https://$GITHUB_OAUTH:@github.com > $HOME/.git-credentials
-      env:
-        GITHUB_OAUTH: ${{ secrets.CR_PAT_WORKFLOW }}
-    - name: Build
-      run: |
-        npm install
-        npm run antora
-      working-directory: docs
-    - name: Deploy
-      uses: JamesIves/github-pages-deploy-action@v4
-      with:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BRANCH: gh-pages # The branch the action should deploy to.
-          FOLDER: public # The folder the action should deploy.
-
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build and check the tutorial
+        run: |
+          npm ci
+          npm run antora
+          page=public/feelpp-tutorial-dev/01-OutputDirectories.html
+          grep -Fq 'feelppdb/toolboxes/solid/cantilever/np_1/' "$page"
+          grep -Fq 'another-run/np_1/solid.exports/' "$page"
+      - name: Deploy
+        if: github.ref == 'refs/heads/master'
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: public
 
   build_code:
     runs-on: self-ubuntu-22.04
