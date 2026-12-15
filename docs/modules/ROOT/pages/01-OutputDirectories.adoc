@@ -1,58 +1,50 @@
-= {feelpp} Data Files 
+= {feelpp} data files
 
-{feelpp} generates various files that are spread over various directories.
-For this tutorial, it would be beneficial to check the content of these files
-to familiarize yourself with {feelpp}. 
+Where a simulation writes its files depends on how you start it.
+For this exercise, use the cantilever case from the https://docs.feelpp.org/user/latest/install/start.html[first simulation guide].
 
 == Environment variables
 
-The environment variable `FEELPP_REPOSITORY` define the root directory where the simulation results will be stored. 
-By default they are set to `$HOME/feel`. 
-
-If you want to change the root directory where the results are stored, define e.g. `FEELPP_REPOSITORY`. 
-
-IMPORTANT: in {feelpp} docker images, such as `feel/feelpp`, it points to `/feel`.
-
-For running,
-[source,shell]
-----
-docker run -it -v $HOME/feel:/feel feelpp/feelpp
-----
-should get you this output
-[source,shell]
-----
-feelpp@50381de2bd23:~$ 
-----
-
-and here is the result of `echo $FEELPP_REPOSITORY` in the docker image
-[source,shell]
-----
-feelpp@50381de2bd23:~$ echo $FEELPP_REPOSITORY 
-/feel
-----
+For a native program using the default global repository, check `$HOME/feelppdb` and the settings in `$HOME/.feelppconfig`.
+A relative `directory` in the CFG file selects a case under the repository root.
+An absolute `--directory` selects the case directory directly.
+The https://github.com/feelpp/feelpp/blob/v0.112.0/feelpp/feel/feelcore/repository.cpp[repository implementation] also supports a working-directory or Git-based root.
 
 == Results
 
-Results of {feelpp} simulations are stored in `$FEELPP_REPOSITORY/feel/<your_app_name>/` or in a sub-directory.
-The name of the directory is `np_<num>` where `num` is the number of processors used by the numerical simulation.
+With the `fpp` launcher, start in a writable directory.
+Preview the command before running it.
+
+[source,shell]
+----
+fpp run solid cantilever --dry-run
+fpp run solid cantilever
+ls ./feelppdb/toolboxes/solid/cantilever/np_1/
+----
+
+The launcher takes `directory=toolboxes/solid/cantilever` from the case and creates the output under the current directory.
+For Docker and Apptainer it mounts the host case directory into the container.
+Open the files on the host after the container exits.
+
+For a second run, choose a fresh directory.
+The launcher forwards the output location to the solver through `--directory`.
+
+[source,shell]
+----
+fpp run solid cantilever --output ./another-run
+ls ./another-run/np_1/solid.exports/
+----
+
+With the default process-count suffix, `np_1` identifies a single process and `np_4` identifies four MPI processes.
 
 === Logfiles
 
-Feel++ uses https://github.com/google/glog[Google Glog] to generate logfiles. 
-They are stored in  `np_<num>/logs`.
-By default, only the master MPI process produces a logfile. 
-This can be changed using the option:
-|===
-| Option | Description | Default value
-| disable_log | Disable logfile generation | false
-| log_level_process | log level: 2 enable logging for all processes, 1 enable only for master 0 disable for all processes | 1
-|===
+Check the `logs` subdirectory of the run when file logging is enabled.
+For example, look under `another-run/np_1/logs` for the second run.
 
 === CAD and Meshes
 
-A copy of the mesh and eventually the CAD can be found in  `np_<num>`.
-
-NOTE: the CAD and mesh are present both when GMSH is used to generate a mesh from {feelpp} from a CAD file.
-
-
-
+The CFG and JSON files identify the geometry or mesh used by the case.
+Keep the input files with your run record.
+Generated mesh files depend on the mesher and the repository settings.
+Open the exported solution in `solid.exports` for visualization.
